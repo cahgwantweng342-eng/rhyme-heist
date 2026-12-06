@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rhyme Heist — Steal the Rhymes!</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #14102a; --card: #221b45; --card2: #2c2358;
+    --gold: #ffc93c; --gold2: #ff9f1c; --pink: #ff5d8f; --teal: #2ec4b6;
+    --green: #06d6a0; --red: #ef476f; --text: #f4f1ff; --muted: #b9b3dd;
+  }
+  body {
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1200px 700px at 50% -10%, #3b2a7a 0%, var(--bg) 55%);
+    color: var(--text); min-height: 100vh; display: flex; justify-content: center;
+    padding: 16px;
+  }
+  .wrap { width: 100%; max-width: 640px; }
+  header { text-align: center; padding: 18px 0 8px; }
+  h1 { font-size: clamp(2rem, 7vw, 3rem); letter-spacing: 1px; line-height: 1.05; }
+  h1 .gold { color: var(--gold); text-shadow: 0 0 24px rgba(255,201,60,.45); }
+  .tagline { color: var(--muted); margin-top: 6px; font-size: .98rem; }
+  .card {
+    background: linear-gradient(180deg, var(--card), var(--card2));
+    border: 1px solid rgba(255,255,255,.12); border-radius: 18px;
+    padding: 20px; margin-top: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.45);
+  }
+  .hidden { display: none !important; }
+  .btn {
+    display: inline-block; border: none; cursor: pointer; font-weight: 800;
+    font-size: 1.05rem; color: #231303; background: linear-gradient(180deg, var(--gold), var(--gold2));
+    padding: 13px 26px; border-radius: 999px; box-shadow: 0 6px 0 #b96a00, 0 10px 22px rgba(0,0,0,.4);
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #b96a00; }
+  .btn.secondary { background: linear-gradient(180deg, #5b54a3, #453d85); color: var(--text); box-shadow: 0 6px 0 #2b2456, 0 10px 22px rgba(0,0,0,.4); }
+  .btn.secondary:active { box-shadow: 0 2px 0 #2b2456; }
+  .btn.small { font-size: .9rem; padding: 9px 16px; }
+  .center { text-align: center; }
+  .rules { text-align: left; margin: 14px auto 6px; max-width: 480px; line-height: 1.55; color: #e6e1ff; }
+  .rules li { margin: 7px 0 7px 20px; }
+  .rules b { color: var(--gold); }
+  .emoji-big { font-size: 3.2rem; }
+  /* HUD */
+  .hud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { background: rgba(0,0,0,.28); border: 1px solid rgba(255,255,255,.1); border-radius: 12px; padding: 8px 4px; text-align: center; }
+  .stat .label { font-size: .68rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+  .stat .val { font-size: 1.35rem; font-weight: 800; }
+  #timerBarWrap { height: 14px; background: rgba(0,0,0,.35); border-radius: 999px; overflow: hidden; margin: 4px 0 14px; border: 1px solid rgba(255,255,255,.12); }
+  #timerBar { height: 100%; width: 100%; background: linear-gradient(90deg, var(--teal), var(--green)); border-radius: 999px; transition: width .25s linear; }
+  #timerBar.low { background: linear-gradient(90deg, var(--red), var(--gold2)); animation: pulse .5s infinite alternate; }
+  @keyframes pulse { from { opacity: 1; } to { opacity: .55; } }
+  .vault-badge {
+    display: none; text-align: center; font-weight: 900; letter-spacing: 2px; color: #231303;
+    background: linear-gradient(90deg, var(--gold), #ffe9a8, var(--gold)); border-radius: 10px;
+    padding: 8px; margin-bottom: 12px; animation: shimmer 1.2s infinite linear; background-size: 200% 100%;
+  }
+  .vault-badge.on { display: block; }
+  @keyframes shimmer { from { background-position: 0% 0; } to { background-position: 200% 0; } }
+  .target-label { text-align: center; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; font-size: .8rem; }
+  .target {
+    text-align: center; font-size: clamp(2.6rem, 11vw, 4rem); font-weight: 900; letter-spacing: 2px;
+    color: var(--gold); text-shadow: 0 4px 0 rgba(0,0,0,.35); margin: 2px 0 4px;
+  }
+  .target-sub { text-align: center; color: var(--muted); margin-bottom: 14px; }
+  .target-sub b { color: var(--text); }
+  .input-row { display: flex; gap: 8px; }
+  #guessInput {
+    flex: 1; font-size: 1.25rem; padding: 13px 16px; border-radius: 12px; border: 2px solid rgba(255,255,255,.2);
+    background: rgba(0,0,0,.35); color: var(--text); outline: none; min-width: 0;
+  }
+  #guessInput:focus { border-color: var(--gold); }
+  #guessInput.shake { animation: shake .3s; border-color: var(--red); }
+  #guessInput.good { animation: pop .3s; border-color: var(--green); }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  @keyframes pop { 0% { transform: scale(1); } 50% { transform: scale(1.04); } 100% { transform: scale(1); } }
+  #feedback { min-height: 1.6em; text-align: center; font-weight: 700; margin-top: 10px; font-size: 1.02rem; }
+  #feedback.ok { color: var(--green); }
+  #feedback.bad { color: var(--red); }
+  #feedback.info { color: var(--gold); }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; min-height: 34px; }
+  .chip {
+    background: rgba(6,214,160,.18); border: 1px solid var(--green); color: #b8ffe9;
+    padding: 5px 11px; border-radius: 999px; font-weight: 700; font-size: .92rem;
+    animation: chipIn .25s ease;
+  }
+  @keyframes chipIn { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .combo { text-align: center; margin-top: 10px; font-weight: 800; color: var(--pink); min-height: 1.4em; font-size: 1.05rem; }
+  .row-btns { display: flex; gap: 8px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+  .big-score { font-size: 3rem; font-weight: 900; color: var(--gold); }
+  .summary { line-height: 1.8; font-size: 1.05rem; margin: 10px 0; }
+  .summary b { color: var(--gold); }
+  footer { text-align: center; color: var(--muted); font-size: .82rem; margin-top: 16px; line-height: 1.5; }
+  @media (max-width: 480px) {
+    .hud { grid-template-columns: repeat(2, 1fr); }
+    .card { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🕵️ RHYME <span class="gold">HEIST</span></h1>
+    <p class="tagline">Steal the rhymes. Crack the vault. Don't get caught with a bad rhyme.</p>
+  </header>
+
+  <!-- START SCREEN -->
+  <div id="startScreen" class="card center">
+    <div class="emoji-big">💰🔤</div>
+    <h2 style="margin:8px 0">You're a word thief.</h2>
+    <ol class="rules">
+      <li>Each round, a <b>target word</b> is locked in the vault — e.g. <b>CAT</b>.</li>
+      <li>Type as many <b>real words that rhyme with it</b> as you can before the timer runs out: <b>bat, hat, flat…</b></li>
+      <li>Rhymes in a row build a <b>combo</b> — the longer the streak, the more each rhyme pays.</li>
+      <li>Find <b>6+ rhymes</b> in a round and the next round becomes a <b>VAULT ROUND</b> — double points!</li>
+      <li>Stuck? The <b>Hint</b> button reveals one rhyme (costs 5 pts, 2 per round).</li>
+      <li><b>5 rounds.</b> Most loot wins. Fake words and non-rhymes break your combo.</li>
+    </ol>
+    <button class="btn" id="startBtn">▶ Start the Heist</button>
+    <p style="margin-top:12px;color:var(--muted);font-size:.9rem">Keyboard: type + Enter to steal a word &nbsp;•&nbsp; Works offline, no sign-up, no sound.</p>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="gameScreen" class="card hidden">
+    <div class="hud">
+      <div class="stat"><div class="label">Round</div><div class="val" id="hudRound">1/5</div></div>
+      <div class="stat"><div class="label">Time</div><div class="val" id="hudTime">40</div></div>
+      <div class="stat"><div class="label">Score</div><div class="val" id="hudScore">0</div></div>
+      <div class="stat"><div class="label">Streak</div><div class="val" id="hudStreak">0</div></div>
+    </div>
+    <div id="timerBarWrap"><div id="timerBar"></div></div>
+    <div id="vaultBadge" class="vault-badge">🏦 VAULT ROUND — DOUBLE POINTS! 🏦</div>
+    <p class="target-label">Steal words that rhyme with</p>
+    <div class="target" id="targetWord">CAT</div>
+    <p class="target-sub"><b id="foundCount">0</b> stolen &nbsp;•&nbsp; <b id="totalRhymes">?</b> rhymes hidden in the vault</p>
+    <div class="input-row">
+      <input id="guessInput" type="text" placeholder="Type a rhyme…" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20">
+      <button class="btn" id="stealBtn">Steal!</button>
+    </div>
+    <div id="feedback"></div>
+    <div class="combo" id="comboText"></div>
+    <div class="chips" id="chips"></div>
+    <div class="row-btns">
+      <button class="btn secondary small" id="hintBtn">💡 Hint (−5 pts, <span id="hintsLeft">2</span> left)</button>
+      <button class="btn secondary small" id="skipBtn">⏭ Skip round</button>
+    </div>
+  </div>
+
+  <!-- ROUND END SCREEN -->
+  <div id="roundScreen" class="card center hidden">
+    <div class="emoji-big" id="roundEmoji">🎉</div>
+    <h2 id="roundTitle">Round 1 done!</h2>
+    <p class="summary" id="roundSummary"></p>
+    <button class="btn" id="nextBtn">Next Round ▶</button>
+  </div>
+
+  <!-- GAME OVER SCREEN -->
+  <div id="overScreen" class="card center hidden">
+    <div class="emoji-big">🏆</div>
+    <h2>The Heist Is Over!</h2>
+    <div class="big-score" id="finalScore">0</div>
+    <p style="color:var(--muted)">total loot (points)</p>
+    <p class="summary" id="finalSummary"></p>
+    <p id="rankText" style="font-weight:800;color:var(--pink);font-size:1.1rem"></p>
+    <button class="btn" id="replayBtn" style="margin-top:10px">🔁 Play Again</button>
+  </div>
+
+  <footer>Rhyme Heist — a word game. All rhymes are checked against a word list built into this page, so it works with no internet connection.</footer>
+</div>
+
+<script>
+"use strict";
+/* Rhyme families: every word in a list rhymes with the target (same ending sound).
+   Checked by hand: each entry shares the target's stressed vowel + coda. */
+const RHYMES = {
+  cat:   ["bat","hat","mat","rat","sat","flat","chat","brat","fat","pat","scat","splat","gnat"],
+  light: ["night","right","bright","flight","sight","tight","white","kite","bite","height","might","slight","fright","delight"],
+  day:   ["play","say","way","bay","hay","jay","lay","may","pay","ray","stay","tray","gray","pray","sway","clay"],
+  moon:  ["soon","spoon","noon","tune","croon","dune","june","prune","balloon","typhoon","cartoon"],
+  star:  ["far","car","bar","jar","tar","scar","guitar","bizarre","cigar","avatar"],
+  fire:  ["higher","wire","tire","liar","buyer","prior","choir","dire","entire","inspire","require"],
+  rain:  ["pain","gain","main","train","brain","chain","plain","stain","spain","explain","complain"],
+  cake:  ["bake","lake","make","take","shake","snake","fake","wake","brake","flake","mistake","cupcake"],
+  dog:   ["log","fog","hog","jog","bog","frog","clog","smog","blog","dialog"],
+  book:  ["look","cook","hook","took","shook","crook","brook","nook"],
+  heart: ["art","part","start","smart","chart","dart","cart","apart","depart"],
+  love:  ["dove","glove","above","shove"],
+  sun:   ["fun","run","bun","gun","won","done","none","ton","spun","stun"],
+  sea:   ["bee","tree","free","key","three","see","tea","me","knee","flee","degree","agree"],
+  ball:  ["call","fall","wall","tall","small","hall","mall","crawl","install","overall"],
+  king:  ["sing","ring","wing","thing","spring","bring","swing","string","sting"],
+  time:  ["rhyme","climb","mime","dime","lime","prime","crime","chime"],
+  dream: ["team","cream","stream","gleam","steam","beam","seem","theme","scheme","supreme"],
+  word:  ["bird","heard","third","curd","nerd","blurred"],
+  game:  ["name","fame","same","flame","frame","came","tame","claim","blame","shame"]
+};
+/* Difficulty tiers: easy targets first, harder (longer / less obvious) later. */
+const EASY   = ["cat","day","sun","dog","sea","ball","king"];
+const MEDIUM = ["moon","star","cake","book","love","time","game"];
+const HARD   = ["light","fire","rain","heart","dream","word"];
+/* A small list of ordinary English words, so we can tell "real word, wrong rhyme"
+   apart from "not a word I know". All rhyme words above are real words too. */
+const COMMON = new Set(("the of and to in is you that it he was for on are as with his they i at be this have from or one had by word but not what all were we when your can said there use an each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first water been call who oil its now find long down day did get come made may part over new sound take only little work know place year live me back give most very after thing our just name good sentence man think say great where help through much before line right too mean old any same tell boy follow came want show also around form three small set put end does another well large must big even such because turn here why ask went men read need land different home us move try kind hand picture again change off play spell air away animal house point page letter mother answer found study still learn should world high every near add food between own below country plant last school father keep tree never start city earth eye light thought head under story saw left few while along might close something seem next hard open example begin life always those both paper together got group often run dog cat sun sea").split(" "));
+
+const TOTAL_ROUNDS = 5;
+const ROUND_SECONDS = 40;
+const VAULT_SECONDS = 30;
+
+let round = 0, score = 0, roundScore = 0, streak = 0, bestStreak = 0;
+let totalFound = 0, totalGuesses = 0, correctGuesses = 0;
+let targets = [], target = "", rhymes = [], found = new Set();
+let hintsLeft = 2, isVault = false, timeLeft = ROUND_SECONDS, timerId = null;
+let lastRoundFound = 0;
+
+const $ = id => document.getElementById(id);
+const show = el => el.classList.remove("hidden");
+const hide = el => el.classList.add("hidden");
+
+function shuffle(a) {
+  const arr = a.slice();
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function pickTargets() {
+  const easy = shuffle(EASY), med = shuffle(MEDIUM), hard = shuffle(HARD);
+  return [easy[0], easy[1], med[0], med[1], hard[0]];
+}
+function setFeedback(msg, kind) {
+  const f = $("feedback");
+  f.textContent = msg;
+  f.className = kind || "";
+}
+function updateHud() {
+  $("hudRound").textContent = round + "/" + TOTAL_ROUNDS;
+  $("hudTime").textContent = timeLeft;
+  $("hudScore").textContent = score;
+  $("hudStreak").textContent = streak;
+  const total = isVault ? VAULT_SECONDS : ROUND_SECONDS;
+  const bar = $("timerBar");
+  bar.style.width = Math.max(0, (timeLeft / total) * 100) + "%";
+  bar.classList.toggle("low", timeLeft <= 10);
+}
+function updateChips() {
+  const box = $("chips");
+  box.innerHTML = "";
+  found.forEach(w => {
+    const s = document.createElement("span");
+    s.className = "chip";
+    s.textContent = w;
+    box.appendChild(s);
+  });
+  $("foundCount").textContent = found.size;
+  $("totalRhymes").textContent = rhymes.length;
+  $("hintsLeft").textContent = hintsLeft;
+  const c = $("comboText");
+  if (streak >= 2) {
+    const mult = Math.min(5, 1 + Math.floor(streak / 2));
+    c.textContent = "🔥 Combo x" + mult + " — " + streak + " rhymes in a row!";
+  } else {
+    c.textContent = "";
+  }
+}
+
+function startGame() {
+  round = 0; score = 0; streak = 0; bestStreak = 0;
+  totalFound = 0; totalGuesses = 0; correctGuesses = 0;
+  targets = pickTargets();
+  hide($("startScreen")); hide($("overScreen")); hide($("roundScreen"));
+  show($("gameScreen"));
+  startRound();
+}
+
+function startRound() {
+  round++;
+  target = targets[round - 1];
+  rhymes = RHYMES[target];
+  found = new Set();
+  hintsLeft = 2;
+  roundScore = 0;
+  /* Vault round: unlocked by stealing 6+ rhymes in the previous round. */
+  isVault = lastRoundFound >= 6;
+  timeLeft = isVault ? VAULT_SECONDS : ROUND_SECONDS;
+  $("targetWord").textContent = target.toUpperCase();
+  $("vaultBadge").classList.toggle("on", isVault);
+  setFeedback(isVault ? "🏦 Vault round! Every rhyme pays DOUBLE." : "Type a word that rhymes with " + target.toUpperCase() + ".", "info");
+  updateChips();
+  updateHud();
+  $("guessInput").value = "";
+  $("guessInput").focus();
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    timeLeft--;
+    updateHud();
+    if (timeLeft <= 0) endRound();
+  }, 1000);
+}
+
+function stealWord() {
+  const input = $("guessInput");
+  const raw = input.value.trim().toLowerCase();
+  if (!raw) return;
+  totalGuesses++;
+  const clean = raw.replace(/[^a-z]/g, "");
+  if (clean !== raw || clean.length < 2) {
+    setFeedback("Letters only, please — that's not a word.", "bad");
+    breakCombo(); input.select(); return;
+  }
+  if (clean === target) {
+    setFeedback("That's the target itself — steal a word that RHYMES with it!", "bad");
+    breakCombo(); input.select(); return;
+  }
+  if (found.has(clean)) {
+    setFeedback("Already stolen! \"" + clean + "\" is in your bag.", "bad");
+    input.classList.add("shake"); setTimeout(() => input.classList.remove("shake"), 350);
+    input.select(); return;
+  }
+  if (rhymes.includes(clean)) {
+    found.add(clean);
+    streak++;
+    bestStreak = Math.max(bestStreak, streak);
+    correctGuesses++;
+    totalFound++;
+    const mult = Math.min(5, 1 + Math.floor(streak / 2)) * (isVault ? 2 : 1);
+    const pts = (10 + clean.length) * mult;
+    score += pts; roundScore += pts;
+    setFeedback("💰 +" + pts + " pts! \"" + clean + "\" rhymes with " + target + ".", "ok");
+    input.classList.add("good"); setTimeout(() => input.classList.remove("good"), 350);
+    updateChips(); updateHud();
+    input.value = "";
+    if (found.size === rhymes.length) {
+      setFeedback("🎉 You emptied the vault — every rhyme found!", "ok");
+      setTimeout(endRound, 900);
+    }
+    return;
+  }
+  /* Not a rhyme with the target: is it at least a real word? */
+  const allRhymes = Object.values(RHYMES).flat();
+  if (COMMON.has(clean) || allRhymes.includes(clean)) {
+    setFeedback("\"" + clean + "\" is a real word, but it doesn't rhyme with " + target + ".", "bad");
+  } else {
+    setFeedback("\"" + clean + "\" — not a word I know. Try a real English word.", "bad");
+  }
+  breakCombo();
+  input.classList.add("shake"); setTimeout(() => input.classList.remove("shake"), 350);
+  input.select();
+}
+
+function breakCombo() {
+  if (streak >= 3) setFeedback($("feedback").textContent + " Combo lost!", "bad");
+  streak = 0;
+  updateHud(); updateChips();
+}
+
+function giveHint() {
+  if (hintsLeft <= 0) { setFeedback("No hints left this round.", "bad"); return; }
+  const remaining = rhymes.filter(w => !found.has(w));
+  if (!remaining.length) { setFeedback("Nothing left to hint — you found them all!", "ok"); return; }
+  hintsLeft--;
+  score = Math.max(0, score - 5);
+  const hint = remaining[Math.floor(Math.random() * remaining.length)];
+  const masked = hint[0] + "_".repeat(hint.length - 1);
+  setFeedback("💡 Hint: a rhyme starts like \"" + masked + "\" (−5 pts).", "info");
+  updateChips(); updateHud();
+  $("guessInput").focus();
+}
+
+function endRound() {
+  clearInterval(timerId);
+  lastRoundFound = found.size;
+  hide($("gameScreen"));
+  const r = $("roundScreen");
+  $("roundEmoji").textContent = found.size >= 6 ? "🏦" : found.size >= 3 ? "🎉" : "😅";
+  $("roundTitle").textContent = "Round " + round + " done!";
+  $("roundSummary").innerHTML =
+    "Target: <b>" + target.toUpperCase() + "</b><br>" +
+    "Rhymes stolen: <b>" + found.size + " / " + rhymes.length + "</b><br>" +
+    "Loot this round: <b>" + roundScore + " pts</b><br>" +
+    "Total score: <b>" + score + " pts</b>" +
+    (found.size >= 6 && round < TOTAL_ROUNDS
+      ? "<br>🔓 <b>Vault cracked!</b> Next round pays DOUBLE."
+      : "");
+  $("nextBtn").textContent = round >= TOTAL_ROUNDS ? "See My Loot ▶" : "Next Round ▶";
+  show(r);
+}
+
+function nextRound() {
+  hide($("roundScreen"));
+  if (round >= TOTAL_ROUNDS) { showGameOver(); return; }
+  show($("gameScreen"));
+  startRound();
+}
+
+function showGameOver() {
+  hide($("roundScreen"));
+  $("finalScore").textContent = score;
+  const acc = totalGuesses ? Math.round((correctGuesses / totalGuesses) * 100) : 0;
+  $("finalSummary").innerHTML =
+    "Words stolen: <b>" + totalFound + "</b><br>" +
+    "Best streak: <b>" + bestStreak + "</b> rhymes in a row<br>" +
+    "Accuracy: <b>" + acc + "%</b> (" + correctGuesses + "/" + totalGuesses + " guesses)";
+  const rank =
+    score >= 600 ? "👑 Master Thief — the vault fears you!" :
+    score >= 400 ? "🥇 Expert Burglar — a very clean getaway!" :
+    score >= 250 ? "🥈 Smooth Operator — solid loot!" :
+    score >= 120 ? "🥉 Apprentice Thief — keep practising your rhymes!" :
+    "🕵️ Rookie — the vault is still laughing. Try again!";
+  $("rankText").textContent = rank;
+  show($("overScreen"));
+}
+
+$("startBtn").addEventListener("click", startGame);
+$("replayBtn").addEventListener("click", startGame);
+$("stealBtn").addEventListener("click", stealWord);
+$("hintBtn").addEventListener("click", giveHint);
+$("skipBtn").addEventListener("click", () => { setFeedback("Round skipped.", "info"); endRound(); });
+$("nextBtn").addEventListener("click", nextRound);
+$("guessInput").addEventListener("keydown", e => { if (e.key === "Enter") stealWord(); });
+</script>
+</body>
+</html>
